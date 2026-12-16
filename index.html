@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="theme-color" content="#2a1a10">
+<meta name="robots" content="noindex, nofollow">
+<title>נישיון</title>
+<meta name="claude:search" content="A Hebrew pixel-art trivia fighting game. A student walks to school and each question is a fight against a teacher or a street tough blocking the way; the more niche the answer, the harder the punch and the further you get. Retro arcade look with a chalkboard question panel, similar to daily rare-answer trivia games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--wood:#2a1a10;--wood2:#3d2616;--board:#1f3b2e;--board2:#2a4d3c;--chalk:#f3f1e6;--dim:#b9c4b4;--acc:#ffd23f;--hot:#ff5a36;--ink:#0b0710}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wood);color:var(--chalk);font:17px/1.5 Rubik,Arial,sans-serif;overflow-x:clip;
+  background-image:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.18) 46px 48px)}
+main{max-width:980px;margin:0 auto;padding:12px 12px 32px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+button,a,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pix{font-family:"Press Start 2P",monospace;letter-spacing:0}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
+
+#stage{position:relative;border:4px solid var(--ink);outline:4px solid var(--wood2);background:#000;overflow:hidden}
+#c{display:block;width:100%;aspect-ratio:16/9}
+#hud{position:absolute;inset:0 0 auto 0;display:flex;align-items:center;gap:10px;padding:8px;direction:ltr;pointer-events:none}
+#hud .pill{background:rgba(11,7,16,.78);border:2px solid var(--ink);padding:6px 8px;font-size:clamp(9px,1.6vw,13px);color:var(--acc)}
+#hud .area{margin-left:auto;direction:rtl;font:600 clamp(12px,2vw,16px) Rubik,sans-serif;color:var(--chalk)}
+#hud button{pointer-events:auto;width:40px;height:40px;display:grid;place-items:center;background:rgba(11,7,16,.78);border:2px solid var(--ink);color:var(--chalk);padding:0}
+#hud svg{width:20px;height:20px}
+#bubble{position:absolute;transform:translate(-50%,-100%);background:var(--chalk);color:var(--ink);border:3px solid var(--ink);padding:6px 10px;font:600 clamp(12px,2.2vw,17px)/1.3 Rubik,sans-serif;max-width:46%;white-space:normal;text-align:center;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+#bubble::after{content:"";position:absolute;bottom:-11px;left:50%;border:8px solid transparent;border-top-color:var(--ink);transform:translateX(-50%)}
+#pop{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);width:auto;height:clamp(56px,13vw,120px);pointer-events:none}
+#pop.show{animation:pop .9s steps(6) both}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.3)}25%{transform:translate(-50%,-50%) scale(1.15)}40%,85%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
+#banner{position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none}
+#banner span{display:inline-block;background:var(--hot);color:var(--ink);border:3px solid var(--ink);padding:6px 14px;font:900 clamp(14px,2.6vw,22px) Rubik,sans-serif}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+
+#panel{margin-top:14px;background:var(--board);border:10px solid var(--wood2);outline:3px solid var(--ink);padding:20px clamp(14px,4vw,36px);
+  background-image:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.06),transparent 60%)}
+.screen[hidden]{display:none}
+#logo{display:block;margin:0 auto;height:clamp(70px,15vw,130px)}
+.tag{text-align:center;margin:6px 0 2px;font-weight:600;font-size:18px}
+.day{text-align:center;color:var(--dim);margin:0 0 16px;font-size:15px}
+.how{border:2px dashed rgba(243,241,230,.45);padding:12px 16px;margin:0 auto 18px;max-width:620px}
+.how p{margin:0 0 8px}
+.levels{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.levels span{background:rgba(0,0,0,.25);padding:3px 8px;font-size:14px}
+.levels b{font-family:"Press Start 2P",monospace;font-size:10px;color:var(--acc);margin-inline-start:6px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.big{min-height:52px;padding:10px 26px;background:var(--hot);color:var(--ink);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);font-weight:900;font-size:19px}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.alt{background:var(--chalk)}
+.big:focus-visible,input:focus-visible,#hud button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.note{text-align:center;color:var(--dim);font-size:14px;margin:12px 0 0}
+
+body.locked main{display:none}
+#lock{max-width:440px;margin:12vh auto 0;padding:24px clamp(16px,5vw,32px);background:var(--board);border:10px solid var(--wood2);outline:3px solid var(--ink);text-align:center}
+#lock h1{font:900 44px/1.1 Rubik,sans-serif;color:var(--acc);margin:0 0 6px;text-shadow:3px 3px 0 var(--ink)}
+#lock p{margin:0 0 16px;color:var(--dim)}
+#lockForm{display:flex;flex-direction:column;gap:12px}
+#lockPw{font:600 19px Rubik,sans-serif;padding:12px 14px;min-height:52px;background:var(--chalk);color:var(--ink);border:3px solid var(--ink);text-align:center}
+#lockMsg{min-height:1.5em;margin:12px 0 0;color:var(--acc)}
+
+.qhead{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:14px;margin-bottom:4px}
+.qhead .pix{font-size:11px;color:var(--acc)}
+#qtext{font:900 clamp(22px,4vw,32px)/1.2 Rubik,sans-serif;margin:4px 0 16px}
+#form{display:flex;gap:10px}
+#ans{flex:1;font:600 19px Rubik,sans-serif;padding:12px 14px;min-height:52px;background:var(--chalk);color:var(--ink);border:3px solid var(--ink)}
+#ask.done{opacity:.45;pointer-events:none}
+#hint{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;font-weight:600;font-size:17px}
+#hint[hidden]{display:none}
+#hint.no{color:#ffb4a0}
+#hint.maybe{color:var(--acc)}
+.mini{min-height:44px;padding:6px 16px;background:var(--acc);color:var(--ink);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-weight:900}
+.mini:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+#ans.shake{animation:shake .3s steps(4)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#tag{position:absolute;transform:translate(-50%,0);background:var(--ink);color:var(--acc);padding:2px 8px;font:900 clamp(11px,1.9vw,15px) Rubik,sans-serif;white-space:nowrap;pointer-events:none}
+#timer{height:12px;background:rgba(0,0,0,.35);border:2px solid var(--ink);margin-top:14px;overflow:hidden}
+#timer i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:right}
+#timer.low i{background:var(--hot)}
+
+#endMeters{height:clamp(60px,13vw,110px);display:block;margin:0 auto}
+#endRank{text-align:center;font:900 clamp(24px,4.5vw,36px)/1.1 Rubik,sans-serif;color:var(--acc);margin:4px 0 2px}
+#endSub{text-align:center;color:var(--dim);margin:0 0 16px}
+#rows{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+#rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;background:rgba(0,0,0,.22);padding:10px 12px;border-inline-start:6px solid var(--lvl,#666)}
+#rows .q{color:var(--dim);font-size:14px}
+#rows .a{font-weight:600}
+#rows .m{grid-row:1/3;grid-column:2;align-self:center;text-align:center}
+#rows .m b{display:block;font-family:"Press Start 2P",monospace;font-size:12px;color:var(--acc)}
+#rows .m small{font-size:13px;color:var(--dim)}
+#rows .top{grid-column:1/3;font-size:13px;color:var(--dim)}
+#shareBox{white-space:pre-wrap;background:rgba(0,0,0,.3);padding:10px 12px;margin:0 auto 14px;max-width:420px;text-align:center;font-size:18px;direction:rtl}
+a.big{text-decoration:none;display:inline-flex;align-items:center}
+
+/* owner screen: answers that didn't count */
+.owner{margin-top:14px;display:flex;justify-content:center}
+#openAdmin{display:inline-flex;align-items:center;gap:8px;font-size:16px;min-height:44px;padding:6px 16px}
+#openAdmin[hidden]{display:none}
+#admCount{background:var(--hot);color:var(--ink);border:2px solid var(--ink);min-width:26px;padding:0 6px;font-weight:900}
+.adm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.adm-head h2{margin:0;font:900 clamp(22px,4vw,30px)/1.2 Rubik,sans-serif;outline:none}
+.adm-tabs{display:flex;gap:8px;margin:10px 0 14px}
+.adm-tabs button{min-height:44px;padding:6px 14px;background:rgba(0,0,0,.25);color:var(--chalk);border:2px solid rgba(243,241,230,.35);font-weight:600}
+.adm-tabs button[aria-pressed="true"]{background:var(--chalk);color:var(--ink);border-color:var(--ink)}
+.adm-tabs button:focus-visible,.lvl:focus-visible,.adm-item select:focus-visible,.adm-text:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#admNote{text-align:start;margin:0 0 6px}
+.adm-q{margin:0 0 18px}
+.adm-q h3{margin:0 0 8px;font:900 19px/1.3 Rubik,sans-serif;color:var(--acc)}
+.adm-gone{margin:-4px 0 8px;color:#ffb4a0;font-size:14px}
+.adm-item{background:rgba(0,0,0,.22);padding:10px 12px;margin-bottom:8px;display:grid;gap:8px}
+.adm-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.adm-top b{font-size:19px}
+.adm-n,.adm-when,.adm-hint{color:var(--dim);font-size:14px}
+.adm-hint{color:var(--acc)}
+.adm-label,.adm-cap{color:var(--dim);font-size:14px}
+.adm-label{margin-bottom:-4px}
+.adm-text{font:600 17px Rubik,sans-serif;padding:8px 10px;min-height:44px;background:var(--chalk);color:var(--ink);border:3px solid var(--ink);width:100%;max-width:420px}
+.adm-levels,.adm-alt,.adm-done{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.lvl{min-height:44px;padding:4px 10px;background:rgba(0,0,0,.3);color:var(--chalk);border:2px solid var(--ink);border-inline-start:6px solid var(--c);display:grid;text-align:center;line-height:1.15}
+.lvl small{font-family:"Press Start 2P",monospace;font-size:9px;color:var(--acc)}
+.lvl:hover{background:rgba(0,0,0,.5)}
+.adm-alt select{font:600 16px Rubik,sans-serif;min-height:44px;padding:4px 8px;background:var(--chalk);color:var(--ink);border:3px solid var(--ink);max-width:100%}
+.mini.ghost{background:transparent;color:var(--chalk);border-color:rgba(243,241,230,.5);box-shadow:none}
+.adm-status{font-weight:600}
+.adm-status.added{color:#7be08a}
+.adm-status.dismissed,.adm-status.listed{color:var(--dim)}
+.adm-msg{margin:0;color:#ffb4a0;font-weight:600}
+.adm-msg[hidden]{display:none}
+button:disabled{opacity:.5;cursor:default}
+@media (max-width:560px){
+  body{font-size:16px}
+  main{padding:6px 6px 24px}
+  body.playing main{padding-bottom:75vh}
+  #stage{border-width:3px;outline-width:3px}
+  #hud{gap:6px;padding:5px}
+  #hud button{width:34px;height:34px}
+  #hud svg{width:17px;height:17px}
+  #hud .pill{padding:4px 6px;font-size:9px}
+  #hud .area{font-size:11px;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #bubble{max-width:60%;padding:4px 7px;font-size:12px;border-width:2px}
+  #panel{margin-top:8px;border-width:6px;padding:14px 12px}
+  .tag{font-size:16px;margin-top:2px}
+  .day{font-size:14px;margin-bottom:10px}
+  .how{padding:10px 12px;margin-bottom:14px;font-size:15px}
+  .how p{margin-bottom:6px}
+  .levels span{font-size:13px}
+  .big{min-height:50px;padding:10px 20px;font-size:18px}
+  .btns{gap:10px}
+  .btns .big{flex:1 1 140px;justify-content:center;padding-inline:10px;font-size:17px;white-space:nowrap}
+  .qhead{font-size:13px}
+  #qtext{font-size:21px;margin:2px 0 10px}
+  #form{gap:8px}
+  #ans{font-size:17px;min-height:50px;padding:10px 12px}
+  #form .big{padding:10px 14px;flex:none}
+  #hint{font-size:16px;margin-top:8px}
+  #timer{margin-top:10px;height:10px}
+  #rows li{padding:8px 10px}
+  #shareBox{font-size:16px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #stage{width:min(100%,calc(62vh * 16 / 9));margin-inline:auto}
+}
+@media (prefers-reduced-motion:reduce){#pop.show{animation:none}}
+</style>
+</head>
+<body class="locked">
+<div id="lock">
+  <h1>נישיון</h1>
+  <p>רק לחבר׳ה. מה הסיסמה?</p>
+  <form id="lockForm" autocomplete="off">
+    <input id="lockPw" type="password" autocomplete="current-password" aria-label="סיסמה" placeholder="סיסמה">
+    <button class="big" id="lockBtn" type="submit">כניסה</button>
+  </form>
+  <p id="lockMsg" aria-live="polite"></p>
+</div>
+<main>
+  <section id="stage" aria-label="זירת המשחק">
+    <canvas id="c" class="px" width="192" height="108"></canvas>
+    <div id="hud">
+      <button id="mute" aria-label="השתק"><svg viewBox="0 0 10 10" shape-rendering="crispEdges" fill="currentColor"><path d="M1 3h2l3-2v8L3 7H1z"/><path id="waves" d="M7 3h1v4H7zM9 2h1v6H9z"/></svg></button>
+      <span class="pill pix" id="meters">0M</span>
+      <span class="pill pix" id="qn">-/7</span>
+      <span class="pill area" id="areaName"></span>
+    </div>
+    <div id="bubble" hidden></div>
+    <div id="tag" hidden></div>
+    <canvas id="pop" class="px" hidden></canvas>
+    <div id="banner" hidden><span></span></div>
+    <div id="flash"></div>
+  </section>
+
+  <section id="panel">
+    <div id="title" class="screen">
+      <canvas id="logo" class="px" aria-label="נישיון"></canvas>
+      <p class="tag" id="tagline"></p>
+      <p class="day" id="dayLine"></p>
+      <div class="how">
+        <p>כל שאלה = מישהו חוסם לך את הכניסה. מורה או ערס, רנדומלי.</p>
+        <p>תענו את התשובה <b>הכי נישתית</b> שיש. ככה הבוקס חזק יותר וטסים יותר מטרים לכיוון בית הספר.</p>
+        <p>תשובה שלא ברשימה לא נחשבת. ממשיכים לנסות עד שנגמרות 25 השניות.</p>
+        <p>תשובות שלא ברשימה נשמרות, ואולי ייכנסו למשחק.</p>
+        <div class="levels" id="levels"></div>
+      </div>
+      <div class="btns">
+        <button class="big" id="playDaily">יאללה, לבית ספר</button>
+        <button class="big alt" id="playRandom">סיבוב רנדומלי</button>
+      </div>
+      <p class="note" id="playedNote" hidden></p>
+      <div class="owner"><button class="mini ghost" id="openAdmin" type="button" hidden>תשובות שנפלו <span id="admCount" hidden></span></button></div>
+    </div>
+
+    <div id="ask" class="screen" hidden>
+      <div class="qhead"><span id="vs"></span><span class="pix" id="secs">25</span></div>
+      <div id="qtext"></div>
+      <form id="form" autocomplete="off">
+        <input id="ans" type="text" enterkeyhint="send" placeholder="התשובה הכי נישתית שלך…" aria-label="תשובה">
+        <button class="big" type="submit">תן בוקס</button>
+      </form>
+      <div id="hint" aria-live="polite" hidden><span id="hintText"></span><button type="button" id="yes" class="mini" hidden>כן, זה!</button></div>
+      <div id="timer"><i></i></div>
+    </div>
+
+    <div id="end" class="screen" hidden>
+      <canvas id="endMeters" class="px"></canvas>
+      <div id="endRank"></div>
+      <p id="endSub"></p>
+      <ul id="rows"></ul>
+      <div id="shareBox"></div>
+      <div class="btns">
+        <button class="big" id="copy">העתק תוצאה</button>
+        <a class="big alt" id="wa" href="#" target="_blank" rel="noopener">שלח בוואטסאפ</a>
+        <button class="big alt" id="again">עוד סיבוב</button>
+      </div>
+      <p class="note" id="copyNote" hidden>הועתק. תדביקו בקבוצה.</p>
+    </div>
+
+    <div id="admin" class="screen" hidden>
+      <div class="adm-head"><h2 id="admHead" tabindex="-1">תשובות שנפלו</h2><button class="mini" id="closeAdmin" type="button">חזרה</button></div>
+      <div class="adm-tabs"><button type="button" id="admTabPending" aria-pressed="true">מחכות</button><button type="button" id="admTabDone" aria-pressed="false">טופלו</button></div>
+      <p class="note" id="admNote" aria-live="polite"></p>
+      <div id="admList"></div>
+    </div>
+  </section>
+</main>
+<!-- content.js is encrypted; lock.js asks for the password, then loads
+     logic.js, shared.js, admin.js, art.js and game.js in that order. -->
+<script src="content.js"></script>
+<script src="lock.js"></script>
+</body>
+</html>

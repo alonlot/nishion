@@ -1,0 +1,10 @@
+docs/
+.claude/
+node_modules/
+.mcp.json
+CLAUDE.md
+
+# Readable content and the password stay on this computer only.
+# GitHub gets the encrypted content.js that tools/encrypt.js writes.
+content.src.js
+.password
