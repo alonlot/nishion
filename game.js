@@ -226,6 +226,8 @@
       hint(null);
       let tries = 0, maybe = null;
       onAnswer = () => {
+        // Enter while "התכוונת ל...?" is up = yes (typing would have cleared it)
+        if (maybe && !$('yes').hidden) return onYes();
         const val = input.value;
         if (!L.normalize(val)) return;
         const m = L.matchAnswer(val, answers);
@@ -249,7 +251,8 @@
   let onAnswer = null, onYes = null;
   $('form').addEventListener('submit', (e) => { e.preventDefault(); if (onAnswer) onAnswer(); });
   $('yes').addEventListener('click', () => { if (onYes) onYes(); });
-  $('ans').addEventListener('input', () => { if (!$('hint').classList.contains('no')) return; hint(null); });
+  // any hint (including "התכוונת ל...?") belongs to the last submit only: typing clears it
+  $('ans').addEventListener('input', () => { if (!$('hint').hidden) hint(null); });
   function hint(kind, text, yes) {
     const h = $('hint');
     h.hidden = !kind; h.className = kind || '';
