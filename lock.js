@@ -38,6 +38,12 @@
   function start(content) {
     root.CONTENT = content;
     $('tagline').textContent = content.tagline || '';
+    const crew = [].concat(content.presents || []);
+    crew.forEach((name, i) => {
+      if (i) { const amp = document.createElement('i'); amp.textContent = '&'; $('crew').append(' ', amp, ' '); }
+      $('crew').append(name);
+    });
+    $('presents').hidden = !crew.length;
     $('lock').remove();
     document.body.classList.remove('locked');
     loadGame();

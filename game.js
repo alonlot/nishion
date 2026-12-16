@@ -159,7 +159,7 @@
     S.scene = 'bus'; S.player.x = 58; S.player.arm = 'guard';
     const t0 = C.teachers[0];
     S.enemy = { name: t0.look, x: 128, y: A.GROUND, rot: 0, arm: 'stop', white: false, alpha: 1, tag: t0.name };
-    A.pixelText($('logo'), 'נישיון!', { size: 26 });
+    A.pixelText($('logo'), 'הנישיון!', { size: 26 });
     const d = new Date();
     $('dayLine').textContent = `משחק יומי #${today} · ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
     $('levels').innerHTML = '';
@@ -405,5 +405,5 @@
   // first paint
   renderTitle();
   SH.connect(window.claude);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!$('title').hidden) A.pixelText($('logo'), 'נישיון!', { size: 26 }); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!$('title').hidden) A.pixelText($('logo'), 'הנישיון!', { size: 26 }); });
 }

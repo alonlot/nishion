@@ -41,6 +41,11 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #panel{margin-top:14px;background:var(--board);border:10px solid var(--wood2);outline:3px solid var(--ink);padding:20px clamp(14px,4vw,36px);
   background-image:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.06),transparent 60%)}
 .screen[hidden]{display:none}
+.presents{text-align:center;margin:0 0 4px;line-height:1.25}
+.presents[hidden]{display:none}
+.presents .crew{display:block;font-weight:900;font-size:clamp(15px,2.6vw,19px);letter-spacing:.02em;color:var(--chalk)}
+.presents .crew i{font-style:normal;color:var(--acc);margin-inline:4px}
+.presents .pr{display:block;font:600 13px Rubik,sans-serif;letter-spacing:.35em;color:var(--dim)}
 #logo{display:block;margin:0 auto;height:clamp(70px,15vw,130px)}
 .tag{text-align:center;margin:6px 0 2px;font-weight:600;font-size:18px}
 .day{text-align:center;color:var(--dim);margin:0 0 16px;font-size:15px}
@@ -196,7 +201,8 @@ button:disabled{opacity:.5;cursor:default}
 
   <section id="panel">
     <div id="title" class="screen">
-      <canvas id="logo" class="px" aria-label="נישיון"></canvas>
+      <p class="presents" id="presents" hidden><span class="crew" id="crew"></span><span class="pr">מציגים</span></p>
+      <canvas id="logo" class="px" aria-label="הנישיון"></canvas>
       <p class="tag" id="tagline"></p>
       <p class="day" id="dayLine"></p>
       <div class="how">
