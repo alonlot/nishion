@@ -179,3 +179,31 @@ test('groupMisses: an added answer marks the miss as listed', () => {
 test('groupMisses: skips junk rows', () => {
   assert.deepEqual(L.groupMisses([null, {}, { qid: 'q1' }, { qid: 'q1', norm: '' }], [Q], [], []), []);
 });
+
+// "two people" question: a-b-c-d-e-f-g in a line, plus a twin name for c and d.
+const CHAIN = { links: [['א', 'ב'], ['ב', 'גג'], ['גג', 'דד'], ['דד', 'הה'], ['הה', 'וו'], ['וו', 'זז'], ['זז', 'חח']], alts: { 'גג': ['גי'], 'דד': ['גי'] } };
+
+test('chainMatch: level is the number of links minus 1, up to 5', () => {
+  assert.deepEqual(L.chainMatch('א וגג', CHAIN), { level: 1, text: 'א וגג' });
+  assert.equal(L.chainMatch('א ודד', CHAIN).level, 2);
+  assert.equal(L.chainMatch('א זז', CHAIN).level, 5);
+  assert.equal(L.chainMatch('א, חח', CHAIN).level, 5);
+});
+
+test('chainMatch: a direct link, the same person or an unknown name do not count', () => {
+  assert.equal(L.chainMatch('א וב', CHAIN), null);
+  assert.equal(L.chainDirect('א וב', CHAIN), true);
+  assert.equal(L.chainMatch('גג וגג', CHAIN), null);
+  assert.equal(L.chainMatch('א ומישהו', CHAIN), null);
+  assert.equal(L.chainDirect('א וגג', CHAIN), false);
+});
+
+test('chainMatch: a name that starts with ו, and a shared name takes the best person', () => {
+  assert.equal(L.chainMatch('ב ווו', CHAIN).level, 3);
+  assert.equal(L.chainMatch('ב וו', CHAIN).level, 3);
+  assert.deepEqual(L.chainMatch('א וגי', CHAIN), { level: 2, text: 'א ודד' });
+});
+
+test('chainBest: the pair with the most links', () => {
+  assert.deepEqual(L.chainBest(CHAIN), { level: 5, text: 'א וחח' });
+});

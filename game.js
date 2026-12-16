@@ -230,15 +230,16 @@
         if (maybe && !$('yes').hidden) return onYes();
         const val = input.value;
         if (!L.normalize(val)) return;
-        const m = L.matchAnswer(val, answers);
+        const m = L.matchAnswer(val, answers) || (q.chain ? L.chainMatch(val, q.chain) : null);
         if (m) return finish(val, false, m, tries);
         tries++;
-        maybe = L.suggest(val, answers);
-        logMiss(val, maybe ? 'typo' : 'miss', maybe && maybe.text);
+        const direct = q.chain && L.chainDirect(val, q.chain);
+        maybe = direct ? null : L.suggest(val, answers);
+        logMiss(val, direct ? 'direct' : maybe ? 'typo' : 'miss', maybe && maybe.text);
         if (maybe) {
           hint('maybe', `התכוונת ל"${maybe.text}"?`, true);
         } else {
-          hint('no', pick(C.wrongLines));
+          hint('no', direct ? 'זה קטע ישיר. צריך שרשרת של לפחות 2 קטעים' : pick(C.wrongLines));
           sfx.slap();
           say(pick(C.tauntLines)); clearTimeout(ask.t); ask.t = setTimeout(hush, 1600);
           input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
@@ -360,7 +361,10 @@
   }
 
   // ---------- end ----------
-  function bestAnswer(q) { return SH.answers(q).reduce((a, b) => (b.level > a.level ? b : a), q.answers[0]); }
+  function bestAnswer(q) {
+    const all = [...SH.answers(q), ...(q.chain ? [L.chainBest(q.chain)] : [])].filter(Boolean);
+    return all.reduce((a, b) => (b.level > a.level ? b : a), all[0]);
+  }
 
   function showEnd(meters, results, daily) {
     $('ans').blur();

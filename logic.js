@@ -58,6 +58,81 @@
     return best;
   }
 
+  // ---------- "two people" question ----------
+  // q.chain = { links: [[a, b], ...], alts: { name: [other spellings] } }
+  // The player writes two names. The level is the number of links between them:
+  // 2 links = level 1 ... 6 or more = level 5. A direct link (1) does not count.
+  const chainLevel = (steps) => (steps >= 2 ? Math.min(steps - 1, 5) : null);
+  const graphs = new WeakMap();
+  function chainGraph(chain) {
+    let g = graphs.get(chain);
+    if (g) return g;
+    const adj = new Map(), names = new Map(), dists = new Map();
+    for (const [a, b] of chain.links || []) {
+      if (!adj.has(a)) adj.set(a, new Set());
+      if (!adj.has(b)) adj.set(b, new Set());
+      adj.get(a).add(b); adj.get(b).add(a);
+    }
+    for (const p of adj.keys()) {
+      for (const v of [p, ...((chain.alts || {})[p] || [])]) {
+        const n = normalize(v);
+        if (!n) continue;
+        if (!names.has(n)) names.set(n, new Set());
+        names.get(n).add(p); // a shared first name (רוני) can mean two people
+      }
+    }
+    const dist = (from) => {
+      if (dists.has(from)) return dists.get(from);
+      const d = new Map([[from, 0]]), todo = [from];
+      while (todo.length) {
+        const u = todo.shift();
+        for (const v of adj.get(u) || []) if (!d.has(v)) { d.set(v, d.get(u) + 1); todo.push(v); }
+      }
+      dists.set(from, d);
+      return d;
+    };
+    g = { adj, names, dist };
+    graphs.set(chain, g);
+    return g;
+  }
+  const pairText = (a, b) => `${a} ו${b}`;
+
+  // All the ways to read the input as two known people ("עמרי ונטע", "עמרי נטע", ...).
+  function chainPairs(input, chain) {
+    const q = normalize(input), g = chainGraph(chain), out = [];
+    for (const [n1, as] of g.names) {
+      if (!q.startsWith(n1)) continue;
+      const rest = q.slice(n1.length);
+      for (const r of rest[0] === 'ו' ? [rest, rest.slice(1)] : [rest]) {
+        for (const a of as) for (const b of g.names.get(r) || []) if (b !== a) out.push([a, b, g.dist(a).get(b)]);
+      }
+    }
+    return out;
+  }
+
+  // { level, text } for a pair that counts, else null.
+  function chainMatch(input, chain) {
+    let best = null;
+    for (const [a, b, steps] of chainPairs(input, chain)) {
+      const level = chainLevel(steps);
+      if (level && (!best || level > best.level)) best = { level, text: pairText(a, b) };
+    }
+    return best;
+  }
+
+  // True when the input is two people with a direct link (they do not count).
+  const chainDirect = (input, chain) => chainPairs(input, chain).some((p) => p[2] === 1);
+
+  // The pair with the most links between them.
+  function chainBest(chain) {
+    const g = chainGraph(chain);
+    let best = null, most = 0;
+    for (const a of g.adj.keys()) {
+      for (const [b, steps] of g.dist(a)) if (steps > most) { most = steps; best = { level: chainLevel(steps), text: pairText(a, b) }; }
+    }
+    return best;
+  }
+
   function metersFor(level, timedOut) {
     if (timedOut) return 0;
     return METERS[level] ?? MISS_METERS;
@@ -165,7 +240,8 @@
     for (const g of groups.values()) {
       const items = [...g.items.values()].map((it) => {
         const text = [...it.spellings.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] || it.norm;
-        const status = decided.get(it.key) || (matchAnswer(text, g.answers) ? 'listed' : 'pending');
+        const listed = matchAnswer(text, g.answers) || (g.question && g.question.chain && chainMatch(text, g.question.chain));
+        const status = decided.get(it.key) || (listed ? 'listed' : 'pending');
         return { key: it.key, qid: it.qid, norm: it.norm, text, count: it.count, last: it.last, suggested: it.suggested, kinds: [...it.kinds], status };
       });
       items.sort((x, y) => y.count - x.count || y.last - x.last);
@@ -176,7 +252,7 @@
     return out;
   }
 
-  const Logic = { normalize, matchAnswer, suggest, metersFor, hashId, questionId, missKey, withExtras, groupMisses, dailyIndex, pickQuestions, areaFor, rankFor, shareText, mulberry32, METERS, MISS_METERS, EMOJI };
+  const Logic = { normalize, matchAnswer, suggest, chainMatch, chainDirect, chainBest, metersFor, hashId, questionId, missKey, withExtras, groupMisses, dailyIndex, pickQuestions, areaFor, rankFor, shareText, mulberry32, METERS, MISS_METERS, EMOJI };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logic;
   else root.Logic = Logic;
 })(typeof window !== 'undefined' ? window : globalThis);
