@@ -71,7 +71,7 @@
 
   $('lockForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const pw = $('lockPw').value;
+    const pw = $('lockPw').value.trim(); // phone keyboards like to add a trailing space
     if (pw) tryPassword(pw, false);
   });
 

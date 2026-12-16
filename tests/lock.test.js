@@ -30,7 +30,7 @@ const srcFile = path.join(ROOT, 'content.src.js');
 test('content.js is up to date with content.src.js', { skip: !(fs.existsSync(pwFile) && fs.existsSync(srcFile)) }, async () => {
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'content.js'), 'utf8'), sandbox);
-  const password = fs.readFileSync(pwFile, 'utf8').split(/\r?\n/)[0];
+  const password = fs.readFileSync(pwFile, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)[0].trim();
   const opened = await unlock(sandbox.window.CONTENT_LOCKED, password);
   assert.deepEqual(opened, JSON.parse(JSON.stringify(loadSource(srcFile))),
     'content.js is stale or used another password: run node tools/encrypt.js');

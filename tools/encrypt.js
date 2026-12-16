@@ -43,17 +43,20 @@ function loadSource(file = SRC) {
 }
 
 function readPassword() {
-  if (process.env.NISHION_PASSWORD) return process.env.NISHION_PASSWORD;
-  if (fs.existsSync(PASSWORD_FILE)) return fs.readFileSync(PASSWORD_FILE, 'utf8').split(/\r?\n/)[0];
+  if (process.env.NISHION_PASSWORD) return process.env.NISHION_PASSWORD.trim();
+  if (fs.existsSync(PASSWORD_FILE)) return fs.readFileSync(PASSWORD_FILE, 'utf8').replace(/^﻿/, '').split(/\r?\n/)[0].trim();
   return '';
 }
 
 async function main() {
   const password = readPassword();
-  if (password.length < MIN_PASSWORD) {
-    console.error(`Password missing or shorter than ${MIN_PASSWORD} characters.`);
-    console.error('Put it on the first line of .password, or set NISHION_PASSWORD.');
+  if (!password) {
+    console.error('No password. Put it on the first line of .password, or set NISHION_PASSWORD.');
     process.exit(1);
+  }
+  if (password.length < MIN_PASSWORD) {
+    console.warn(`Warning: the password is shorter than ${MIN_PASSWORD} characters. It keeps out casual visitors,`);
+    console.warn('but someone determined can guess it with a program. The owner chose this; keep it unless they change it.');
   }
   const content = loadSource();
   const enc = await encrypt(content, password);
